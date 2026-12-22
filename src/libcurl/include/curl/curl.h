@@ -2219,9 +2219,14 @@ typedef enum {
   /* Specify preferred signature algorithms for certificate verification
      (BoringSSL-only). Comma-separated list as a single string. */
   CURLOPT(CURLOPT_TLS_VERIFY_SIGALGS, CURLOPTTYPE_STRINGPOINT, 330),
-  /* HTTP/3 fingerprint profile: source connection ID length, e.g. "scid=0"
-     (a zero-length client connection ID, as sent by recent Chrome).
-     Default: 20. */
+  /* HTTP/3 fingerprint QUIC options, semicolon-separated key=value:
+     "scid=<0..20>" client source CID length (default 20),
+     "dcid=<8..20>" initial destination CID length (default 20; Chrome 8),
+     "dgram=<0|1200..65535>" Initial datagram padding size (default 1200;
+     Chrome 1250), "pn_space=shared|separate" shared packet number space
+     across Initial/Handshake/1-RTT (default separate), "ping=on|off"
+     force a PING frame in the Initial flight (default off).
+     Example: "dcid=8;scid=0;dgram=1250;pn_space=shared;ping=on". */
   CURLOPT(CURLOPT_HTTP3_FP_QUIC, CURLOPTTYPE_STRINGPOINT, 331),
   /* HTTP/3 SETTINGS frame entries, in wire order, e.g.
      "1:65536;6:262144;7:100;51:1;GREASE". The keyword GREASE inserts a
@@ -2260,6 +2265,14 @@ typedef enum {
      Chrome starts at 1 and H3 fingerprint checkers report the value, so
      it is configurable here. */
   CURLOPT(CURLOPT_HTTP3_FP_INITIAL_PKT_NUM, CURLOPTTYPE_LONG, 338),
+  /* HTTP/3 control-stream/QPACK fingerprint options, semicolon-separated
+     key=value: "ctrl_grease=on|off" emit a GREASE frame on the control
+     stream after SETTINGS (default off), "qpack_streams=on|off" open and
+     bind QPACK encoder/decoder unidirectional streams eagerly (default
+     on; Chrome opens only the control stream), "priority=<value>" submit
+     an RFC 9218 PRIORITY_UPDATE for each request stream, e.g.
+     "priority=u=0, i" (default off). */
+  CURLOPT(CURLOPT_HTTP3_FP_H3, CURLOPTTYPE_STRINGPOINT, 339),
   CURLOPT_LASTENTRY /* the last unused */
 } CURLoption;
 

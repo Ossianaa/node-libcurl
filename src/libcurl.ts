@@ -326,6 +326,7 @@ export interface BaoLibCurlImpl {
         verifySigalgs: string,
         trustAnchors: string,
         initialPktNum: number,
+        h3: string,
     ): void;
     setHttp2NextStreamId(streamId: number): void;
     setHttp2StreamWeight(weight: number): void;
@@ -956,6 +957,7 @@ export class LibCurl {
             throw new LibCurlError("http3 fingerprint no support");
         }
         const initialPktNum = config.initial_packet_number ?? 0;
+        const h3 = config.h3 || "";
         const http3Args = [
             config.scid,
             config.settings,
@@ -965,6 +967,7 @@ export class LibCurl {
             config.verify_sigalgs,
             config.trust_anchors || "",
             initialPktNum,
+            h3,
         ].join("\u0001");
         if (http3Args === this.m_lastHttp3FingerprintArgs) {
             return;
@@ -978,6 +981,7 @@ export class LibCurl {
             config.verify_sigalgs,
             config.trust_anchors || "",
             initialPktNum,
+            h3,
         );
         this.m_lastHttp3FingerprintArgs = http3Args;
         /* CURLOPT_TRUST_ANCHORS is shared with the JA3 (HTTP/2) fingerprint */

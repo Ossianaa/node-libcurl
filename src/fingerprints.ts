@@ -194,6 +194,8 @@ export type LibCurlHttp3FingerPrintImpl =
     | "chrome154"
     | "auto";
 type LibCurlHttp3FingerPrintConfig = {
+    /** CURLOPT_HTTP3_FP_QUIC string, e.g.
+     * "dcid=8;scid=0;dgram=1250;pn_space=shared;ping=on". */
     scid: string;
     settings: string;
     transport_params: string;
@@ -201,6 +203,9 @@ type LibCurlHttp3FingerPrintConfig = {
     permutation: string;
     verify_sigalgs: string;
     trust_anchors?: string;
+    /** CURLOPT_HTTP3_FP_H3 string, e.g.
+     * "ctrl_grease=on;priority=u=0, i;qpack_streams=off". */
+    h3?: string;
     /** Initial QUIC packet number. Chrome starts at 1; ngtcp2 defaults to 0. */
     initial_packet_number?: number;
 };
@@ -266,8 +271,12 @@ export const LibCurlHttp3FingerPrintImplMap: {
         initial_packet_number: 1,
     }),
     chrome154: () => ({
-        // Chrome 154 trust_anchors keep the same order as in the root-store list.
-        scid: "scid=0",
+        // Chrome 154+ (158/159 verified) trust_anchors keep the same order as
+        // in the root-store list. QUIC: 8-byte initial DCID, zero SCID,
+        // 1250-byte Initial datagrams, shared packet number space and PING
+        // in the Initial flight; control stream carries GREASE after SETTINGS
+        // and PRIORITY_UPDATE("u=0, i"); only the control uni stream is opened.
+        scid: "dcid=8;scid=0;dgram=1250;pn_space=shared;ping=on",
         settings: "1:65536;6:262144;7:100;51:1;GREASE",
         transport_params: `12584:0x4f524947;9:103;1:30000;7:6291456;15:AUTO;4:15728640;GREASE;32:65536;3:1472;17:1@1,GREASE;8:100;6:6291456;12583:${randomInt(
             120000,
@@ -279,6 +288,7 @@ export const LibCurlHttp3FingerPrintImplMap: {
             "0x0403,0x0804,0x0401,0x0503,0x0805,0x0501,0x0806,0x0601,0x0201",
         trust_anchors:
             "44947.2.1,44947.2.6,44947.2.13,44947.2.14,44947.2.15,44947.2.18,44947.2.19,44947.2.20,52580.200109.1.7,52580.200109.1.8,52580.200109.1.9,52580.200109.1.10,52580.200109.1.11,52580.200109.1.12,52580.200109.1.13,52580.200109.1.18,52580.200109.1.19,11129.9.1,11129.9.4,11129.9.5,11129.9.6,11129.9.7,11129.9.8,11129.9.10,11129.9.11,11129.9.12,11129.9.13,11129.9.15",
+        h3: "ctrl_grease=on;priority=u=0, i;qpack_streams=off",
         initial_packet_number: 1,
     }),
     auto(browserBrand: LibCurlBrowserBrand, chromeVersion?: number) {

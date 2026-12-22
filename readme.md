@@ -266,17 +266,20 @@ akamai: "1:65536;3:1000;4:6291456;6:262144|15663105|0|m,a,s,p"  // custom string
 
 ```ts
 http3Fingerprint: "auto"            // default
-http3Fingerprint: "chrome126" | "chrome150" | "chrome152"
+http3Fingerprint: "chrome126" | "chrome150" | "chrome152" | "chrome154"
 http3Fingerprint: {                 // fully custom config
-    scid: "scid=0",
+    scid: "dcid=8;scid=0;dgram=1250;pn_space=shared;ping=on",
     settings: "1:65536;6:262144;7:100;51:1;GREASE",
     transport_params: "12584:0x4f524947;9:103;1:30000;7:6291456;15:AUTO;4:15728640;GREASE;32:65536;3:1472;17:1@1,GREASE;8:100;6:6291456;12583:174718;5:6291456",
     tls: "ciphers=1,2,3;alps=h3;grease=off;rand=on",
     permutation: "0,15,19,23,9,1,14,21,17,4,7,27",
     verify_sigalgs: "0x0403,0x0804,0x0401,0x0503,0x0805,0x0501,0x0806,0x0601,0x0201",
     trust_anchors: "44947.2.14,11129.9.8,...",  // optional: trust_anchors (0xCA34) IDs; empty = built-in Chrome 152 list
+    h3: "ctrl_grease=on;priority=u=0, i;qpack_streams=off", // optional: control-stream/QPACK options
 },
 ```
+
+`scid` accepts the `CURLOPT_HTTP3_FP_QUIC` string: `dcid=<8..20>`, `scid=<0..20>`, `dgram=<0|1200..65535>`, `pn_space=shared|separate`, `ping=on|off`. `h3` accepts the `CURLOPT_HTTP3_FP_H3` string: `ctrl_grease=on|off`, `qpack_streams=on|off`, `priority=<value>`. Chrome 154+ presets send an 8-byte initial DCID, 1250-byte Initial datagrams, shared packet numbers, a PING in the Initial flight, a control-stream GREASE frame, a `PRIORITY_UPDATE` (`u=0, i`) per request, and only the control uni stream.
 
 > Proxied HTTP/3 needs a SOCKS5 proxy with UDP relay — see [HTTP/3 through a SOCKS5 UDP proxy](#http3-through-a-socks5-udp-proxy).
 

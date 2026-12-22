@@ -150,13 +150,14 @@ void BaoCurl::init()
     CHECK_CURLOK(curl_easy_setopt(this->m_pCURL, CURLOPT_UNRESTRICTED_AUTH, 1L));
     CHECK_CURLOK(curl_easy_setopt(this->m_pCURL, CURLOPT_READFUNCTION, read_func));
     CHECK_CURLOK(curl_easy_setopt(this->m_pCURL, CURLOPT_SEEKFUNCTION, seek_func));
-    std::string http3FpQuic = "scid=0";
+    std::string http3FpQuic = "dcid=8;scid=0;dgram=1250;pn_space=shared;ping=on";
     std::string http3FpSettings = "1:65536;6:262144;7:100;51:1;GREASE";
     std::string http3FpTransportParams = "12584:0x4f524947;9:103;1:30000;7:6291456;15:AUTO;4:15728640;GREASE;32:65536;3:1472;17:1@1,GREASE;8:100;6:6291456;12583:174718;5:6291456";
     std::string http3FpTls = "ciphers=1,2,3;alps=h3;grease=off";
     std::string tlsExtensionPermutationHttp3 = "0,15,19,23,9,1,14,21,17,4,7,27";
     std::string tlsVerifySigalgsHttp3 = "0x0403,0x0804,0x0401,0x0503,0x0805,0x0501,0x0806,0x0601,0x0201";
     std::string http3TrustAnchors = "";
+    std::string http3FpH3 = "ctrl_grease=on;priority=u=0, i;qpack_streams=off";
     setHttp3Fingerprint(
         http3FpQuic,
         http3FpSettings,
@@ -165,7 +166,8 @@ void BaoCurl::init()
         tlsExtensionPermutationHttp3,
         tlsVerifySigalgsHttp3,
         http3TrustAnchors,
-        HTTP3_FP_INITIAL_PKT_NUM_CHROME);
+        HTTP3_FP_INITIAL_PKT_NUM_CHROME,
+        http3FpH3);
     setHttp2NextStreamId(1);
     this->setTimeout(15, 15);
 }
@@ -610,7 +612,8 @@ void BaoCurl::setHttp3Fingerprint(
     std::string& tls_extension_permutation_http3,
     std::string& tls_verify_sigalgs_http3,
     std::string& trust_anchors,
-    long initial_pkt_num)
+    long initial_pkt_num,
+    std::string& h3)
 {
     CHECK_CURLOK(curl_easy_setopt(this->m_pCURL, CURLOPT_HTTP3_FP_QUIC, quic.c_str()));
     CHECK_CURLOK(curl_easy_setopt(this->m_pCURL, CURLOPT_HTTP3_FP_SETTINGS, settings.c_str()));
@@ -619,8 +622,9 @@ void BaoCurl::setHttp3Fingerprint(
     CHECK_CURLOK(curl_easy_setopt(this->m_pCURL, CURLOPT_TLS_EXTENSION_PERMUTATION_HTTP3, tls_extension_permutation_http3.c_str()));
     CHECK_CURLOK(curl_easy_setopt(this->m_pCURL, CURLOPT_TLS_VERIFY_SIGALGS_HTTP3, tls_verify_sigalgs_http3.c_str()));
     CHECK_CURLOK(curl_easy_setopt(this->m_pCURL, CURLOPT_HTTP3_FP_INITIAL_PKT_NUM, initial_pkt_num));
+    CHECK_CURLOK(curl_easy_setopt(this->m_pCURL, CURLOPT_HTTP3_FP_H3, h3.empty() ? NULL : h3.c_str()));
     applyTrustAnchors(trust_anchors);
-    this->setConnState("http3", quic + "|" + settings + "|" + transport_params + "|" + tls + "|" + tls_extension_permutation_http3 + "|" + tls_verify_sigalgs_http3 + "|" + trust_anchors + "|" + std::to_string(initial_pkt_num));
+    this->setConnState("http3", quic + "|" + settings + "|" + transport_params + "|" + tls + "|" + tls_extension_permutation_http3 + "|" + tls_verify_sigalgs_http3 + "|" + trust_anchors + "|" + std::to_string(initial_pkt_num) + "|" + h3);
 }
 
 void BaoCurl::setOnPublishCallback(BaoCurlOnPublishCallback callback)
