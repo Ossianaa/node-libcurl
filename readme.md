@@ -266,7 +266,7 @@ akamai: "1:65536;3:1000;4:6291456;6:262144|15663105|0|m,a,s,p"  // custom string
 
 ```ts
 http3Fingerprint: "auto"            // default
-http3Fingerprint: "chrome126" | "chrome150" | "chrome152" | "chrome154"
+http3Fingerprint: "chrome126" | "chrome150" | "chrome152" | "chrome154" | "edge154"
 http3Fingerprint: {                 // fully custom config
     scid: "dcid=8;scid=0;dgram=1250;pn_space=shared;ping=on",
     settings: "1:65536;6:262144;7:100;51:1;GREASE",
@@ -279,7 +279,7 @@ http3Fingerprint: {                 // fully custom config
 },
 ```
 
-`scid` accepts the `CURLOPT_HTTP3_FP_QUIC` string: `dcid=<8..20>`, `scid=<0..20>`, `dgram=<0|1200..65535>`, `pn_space=shared|separate`, `ping=on|off`. `h3` accepts the `CURLOPT_HTTP3_FP_H3` string: `ctrl_grease=on|off`, `qpack_streams=on|off`, `priority=<value>`. Chrome 154+ presets send an 8-byte initial DCID, 1250-byte Initial datagrams, shared packet numbers, a PING in the Initial flight, a control-stream GREASE frame, a `PRIORITY_UPDATE` (`u=0, i`) per request, and only the control uni stream.
+`scid` accepts the `CURLOPT_HTTP3_FP_QUIC` string: `dcid=<8..20>`, `scid=<0..20>`, `dgram=<0|1200..65535>`, `pn_space=shared|separate`, `ping=on|off`. `h3` accepts the `CURLOPT_HTTP3_FP_H3` string: `ctrl_grease=on|off`, `qpack_streams=on|off`, `priority=<value>`. Chrome 154+ presets send an 8-byte initial DCID, 1250-byte Initial datagrams, shared packet numbers, a PING in the Initial flight, a control-stream GREASE frame, a `PRIORITY_UPDATE` (`u=0, i`) per request, and only the control uni stream. Edge 154+ (`edge154`) uses the same QUIC/H3 layer but omits the `trust_anchors` (0xCA34 / 51764) extension; `"auto"` selects `edge154` for Edge 154+.
 
 > Proxied HTTP/3 needs a SOCKS5 proxy with UDP relay — see [HTTP/3 through a SOCKS5 UDP proxy](#http3-through-a-socks5-udp-proxy).
 

@@ -192,6 +192,7 @@ export type LibCurlHttp3FingerPrintImpl =
     | "chrome150"
     | "chrome152"
     | "chrome154"
+    | "edge154"
     | "auto";
 type LibCurlHttp3FingerPrintConfig = {
     /** CURLOPT_HTTP3_FP_QUIC string, e.g.
@@ -291,9 +292,26 @@ export const LibCurlHttp3FingerPrintImplMap: {
         h3: "ctrl_grease=on;priority=u=0, i;qpack_streams=off",
         initial_packet_number: 1,
     }),
+    edge154: () => ({
+        // Edge 154+ (158/159 verified) has the same QUIC/H3 layer as Chrome
+        // 154+, but does not send the trust_anchors (0xCA34) extension:
+        // 11 H3 extensions, permutation without index 27 (trust_anchors).
+        scid: "dcid=8;scid=0;dgram=1250;pn_space=shared;ping=on",
+        settings: "1:65536;6:262144;7:100;51:1;GREASE",
+        transport_params: `12584:0x4f524947;9:103;1:30000;7:6291456;15:AUTO;4:15728640;GREASE;32:65536;3:1472;17:1@1,GREASE;8:100;6:6291456;12583:${randomInt(
+            120000,
+            200000,
+        )};5:6291456`,
+        tls: "ciphers=1,2,3;alps=h3;grease=off;rand=on",
+        permutation: "0,15,19,23,9,1,14,21,17,4,7",
+        verify_sigalgs:
+            "0x0403,0x0804,0x0401,0x0503,0x0805,0x0501,0x0806,0x0601,0x0201",
+        h3: "ctrl_grease=on;priority=u=0, i;qpack_streams=off",
+        initial_packet_number: 1,
+    }),
     auto(browserBrand: LibCurlBrowserBrand, chromeVersion?: number) {
         if (!chromeVersion) {
-            return this.chrome154();
+            return browserBrand === "edge" ? this.edge154() : this.chrome154();
         }
         if (chromeVersion < 150) {
             return this.chrome126();
@@ -302,7 +320,7 @@ export const LibCurlHttp3FingerPrintImplMap: {
         } else if (chromeVersion < 154) {
             return this.chrome152();
         }
-        return browserBrand === "edge" ? this.chrome150() : this.chrome154();
+        return browserBrand === "edge" ? this.edge154() : this.chrome154();
     },
 };
 
