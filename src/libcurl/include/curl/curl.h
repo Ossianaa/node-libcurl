@@ -2265,13 +2265,18 @@ typedef enum {
      Chrome starts at 1 and H3 fingerprint checkers report the value, so
      it is configurable here. */
   CURLOPT(CURLOPT_HTTP3_FP_INITIAL_PKT_NUM, CURLOPTTYPE_LONG, 338),
-  /* HTTP/3 control-stream/QPACK fingerprint options, semicolon-separated
-     key=value: "ctrl_grease=on|off" emit a GREASE frame on the control
-     stream after SETTINGS (default off), "qpack_streams=on|off" open and
-     bind QPACK encoder/decoder unidirectional streams eagerly (default
-     on; Chrome opens only the control stream), "priority=<value>" submit
-     an RFC 9218 PRIORITY_UPDATE for each request stream, e.g.
-     "priority=u=0, i" (default off). */
+  /* HTTP/3 control-stream/QPACK/raw-packet fingerprint options,
+     semicolon-separated key=value: "ctrl_grease=on|off" emit a GREASE
+     frame on the control stream after SETTINGS (default off),
+     "qpack_streams=on|off" open and bind QPACK encoder/decoder
+     unidirectional streams eagerly (default on; Chrome opens only the
+     control stream), "priority=<value>" submit an RFC 9218
+     PRIORITY_UPDATE for each request stream, e.g. "priority=u=0, i"
+     (default off), "min_pkt_len=on|off" encode long-header Length as a
+     fixed 2-byte varint like Chrome (default off), "initial_pn_len2=on|off" use a 2-byte
+     packet number on the second client Initial packet (default off),
+     "coalesce=on|off" allow cross-level packet coalescing (default on),
+     "pmtud=on|off" enable Path MTU Discovery probes (default on). */
   CURLOPT(CURLOPT_HTTP3_FP_H3, CURLOPTTYPE_STRINGPOINT, 339),
   CURLOPT_LASTENTRY /* the last unused */
 } CURLoption;

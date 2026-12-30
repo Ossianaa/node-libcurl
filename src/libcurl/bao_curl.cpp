@@ -157,7 +157,7 @@ void BaoCurl::init()
     std::string tlsExtensionPermutationHttp3 = "0,15,19,23,9,1,14,21,17,4,7,27";
     std::string tlsVerifySigalgsHttp3 = "0x0403,0x0804,0x0401,0x0503,0x0805,0x0501,0x0806,0x0601,0x0201";
     std::string http3TrustAnchors = "";
-    std::string http3FpH3 = "ctrl_grease=on;priority=u=0, i;qpack_streams=off";
+    std::string http3FpH3 = "ctrl_grease=on;priority=u=0, i;qpack_streams=off;min_pkt_len=on;initial_pn_len2=on;coalesce=off;pmtud=off";
     setHttp3Fingerprint(
         http3FpQuic,
         http3FpSettings,

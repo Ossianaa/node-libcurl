@@ -289,7 +289,7 @@ export const LibCurlHttp3FingerPrintImplMap: {
             "0x0403,0x0804,0x0401,0x0503,0x0805,0x0501,0x0806,0x0601,0x0201",
         trust_anchors:
             "44947.2.1,44947.2.6,44947.2.13,44947.2.14,44947.2.15,44947.2.18,44947.2.19,44947.2.20,52580.200109.1.7,52580.200109.1.8,52580.200109.1.9,52580.200109.1.10,52580.200109.1.11,52580.200109.1.12,52580.200109.1.13,52580.200109.1.18,52580.200109.1.19,11129.9.1,11129.9.4,11129.9.5,11129.9.6,11129.9.7,11129.9.8,11129.9.10,11129.9.11,11129.9.12,11129.9.13,11129.9.15",
-        h3: "ctrl_grease=on;priority=u=0, i;qpack_streams=off",
+        h3: "ctrl_grease=on;priority=u=0, i;qpack_streams=off;min_pkt_len=on;initial_pn_len2=on;coalesce=off;pmtud=off",
         initial_packet_number: 1,
     }),
     edge154: () => ({
@@ -306,7 +306,7 @@ export const LibCurlHttp3FingerPrintImplMap: {
         permutation: "0,15,19,23,9,1,14,21,17,4,7",
         verify_sigalgs:
             "0x0403,0x0804,0x0401,0x0503,0x0805,0x0501,0x0806,0x0601,0x0201",
-        h3: "ctrl_grease=on;priority=u=0, i;qpack_streams=off",
+        h3: "ctrl_grease=on;priority=u=0, i;qpack_streams=off;min_pkt_len=on;initial_pn_len2=on;coalesce=off;pmtud=off",
         initial_packet_number: 1,
     }),
     auto(browserBrand: LibCurlBrowserBrand, chromeVersion?: number) {

@@ -275,11 +275,11 @@ http3Fingerprint: {                 // fully custom config
     permutation: "0,15,19,23,9,1,14,21,17,4,7,27",
     verify_sigalgs: "0x0403,0x0804,0x0401,0x0503,0x0805,0x0501,0x0806,0x0601,0x0201",
     trust_anchors: "44947.2.14,11129.9.8,...",  // optional: trust_anchors (0xCA34) IDs; empty = built-in Chrome 152 list
-    h3: "ctrl_grease=on;priority=u=0, i;qpack_streams=off", // optional: control-stream/QPACK options
+    h3: "ctrl_grease=on;priority=u=0, i;qpack_streams=off;min_pkt_len=on;initial_pn_len2=on;coalesce=off;pmtud=off", // optional: control-stream/QPACK/raw-packet options
 },
 ```
 
-`scid` accepts the `CURLOPT_HTTP3_FP_QUIC` string: `dcid=<8..20>`, `scid=<0..20>`, `dgram=<0|1200..65535>`, `pn_space=shared|separate`, `ping=on|off`. `h3` accepts the `CURLOPT_HTTP3_FP_H3` string: `ctrl_grease=on|off`, `qpack_streams=on|off`, `priority=<value>`. Chrome 154+ presets send an 8-byte initial DCID, 1250-byte Initial datagrams, shared packet numbers, a PING in the Initial flight, a control-stream GREASE frame, a `PRIORITY_UPDATE` (`u=0, i`) per request, and only the control uni stream. Edge 154+ (`edge154`) uses the same QUIC/H3 layer but omits the `trust_anchors` (0xCA34 / 51764) extension; `"auto"` selects `edge154` for Edge 154+.
+`scid` accepts the `CURLOPT_HTTP3_FP_QUIC` string: `dcid=<8..20>`, `scid=<0..20>`, `dgram=<0|1200..65535>`, `pn_space=shared|separate`, `ping=on|off`. `h3` accepts the `CURLOPT_HTTP3_FP_H3` string: `ctrl_grease=on|off`, `qpack_streams=on|off`, `priority=<value>`, `min_pkt_len=on|off`, `initial_pn_len2=on|off`, `coalesce=on|off`, `pmtud=on|off`. Chrome 154+ presets send an 8-byte initial DCID, 1250-byte Initial datagrams, shared packet numbers, a PING in the Initial flight, a control-stream GREASE frame, a `PRIORITY_UPDATE` (`u=0, i`) per request, only the control uni stream, 2-byte long-header Length varints (instead of 4-byte), a 2-byte PN on the second Initial packet, no cross-level coalescing, and no PMTUD probes. Edge 154+ (`edge154`) uses the same QUIC/H3 layer but omits the `trust_anchors` (0xCA34 / 51764) extension; `"auto"` selects `edge154` for Edge 154+.
 
 > Proxied HTTP/3 needs a SOCKS5 proxy with UDP relay — see [HTTP/3 through a SOCKS5 UDP proxy](#http3-through-a-socks5-udp-proxy).
 
