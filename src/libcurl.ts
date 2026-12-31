@@ -361,6 +361,7 @@ export class LibCurl {
     private m_isSending_: boolean = false;
     private m_requestHeaders_: LibCurlRequestHeadersAttr =
         new CaseInsensitiveMap();
+    private m_extraCookieHeaders: string[] = [];
     private m_autoSortRequestHeaders: LibCurlAutoSortRequestHeadersOption =
         "auto";
     private m_nextRequestHeadersOrderMap: CaseInsensitiveMap =
@@ -379,6 +380,8 @@ export class LibCurl {
      * cached arguments. */
     private m_lastJA3FingerprintArgs: string | null = null;
     private m_lastHttp3FingerprintArgs: string | null = null;
+    private m_ja3PresetCache = new Map<string, any>();
+    private m_http3PresetCache = new Map<string, any>();
 
     private formatTLSVerifySigalgs(
         sigalgs: LibCurlTLSVerifySigalgsInfo,
@@ -467,6 +470,9 @@ export class LibCurl {
             throw new LibCurlError("setRequestHeader type error");
         }
         const _key = key.trimStart();
+        if (this.isCookieHeader(_key)) {
+            this.m_extraCookieHeaders = [];
+        }
         if (/user-agent/i.test(_key)) {
             const chromeVersion = value.match(/Chrome\/([\d.]+)/i)?.[1];
             if (chromeVersion) {
@@ -481,29 +487,63 @@ export class LibCurl {
      *
      * @param headers
      */
+    private isCookieHeader(key: string): boolean {
+        return (
+            key
+                .trim()
+                .replace(/:$/, "")
+                .toLowerCase() === "cookie"
+        );
+    }
+
+    private emitRequestHeader(key: string, value: string): void {
+        this.m_libCurl_impl_.setRequestHeader(key, value);
+        if (this.isCookieHeader(key) && this.m_extraCookieHeaders.length) {
+            for (const extra of this.m_extraCookieHeaders) {
+                this.m_libCurl_impl_.setRequestHeader(key, extra);
+            }
+        }
+    }
+
     public setRequestHeaders(headers: LibCurlHeadersInfo): void {
         this.checkSending();
         if (!headers) {
             return;
         }
+        const addLines = (entries: Array<[string, string]>) => {
+            let cookieSeen = false;
+            for (const [key, value] of entries) {
+                if (this.isCookieHeader(key)) {
+                    if (cookieSeen) {
+                        this.m_extraCookieHeaders.push(value);
+                        continue;
+                    }
+                    cookieSeen = true;
+                }
+                this.setRequestHeader(key, value);
+            }
+        };
         if (headers instanceof CaseInsensitiveMap) {
             headers.forEach((value, key) => this.setRequestHeader(key, value));
         } else if (typeof headers == "string") {
+            const entries: Array<[string, string]> = [];
             headers
                 .split(/\r?\n/)
                 .filter((line) => line.trim() !== "")
                 .forEach((line) => {
                     try {
                         const { key, value } = parseHeadersLine(line);
-                        this.setRequestHeader(key, value);
+                        entries.push([key, value]);
                     } catch (error) {
                         throw new LibCurlError(
                             `setRequestHeader error [${line}]`,
                         );
                     }
                 });
+            addLines(entries);
         } else if (Array.isArray(headers)) {
-            if (typeof headers[0] === "string") {
+            const entries: Array<[string, string]> = [];
+            if (headers.length && typeof headers[0] === "string") {
                 headers.forEach((line) => {
                     if (typeof line != "string") {
                         throw new LibCurlError(
@@ -512,7 +552,7 @@ export class LibCurl {
                     }
                     try {
                         const { key, value } = parseHeadersLine(line);
-                        this.setRequestHeader(key, value);
+                        entries.push([key, value]);
                     } catch (error) {
                         throw new LibCurlError(
                             `setRequestHeader error [${line}]`,
@@ -528,7 +568,7 @@ export class LibCurl {
                     }
                     try {
                         const [key, value] = line;
-                        this.setRequestHeader(key, value);
+                        entries.push([key, value]);
                     } catch (error) {
                         throw new LibCurlError(
                             `setRequestHeader error [${line}]`,
@@ -536,6 +576,7 @@ export class LibCurl {
                     }
                 });
             }
+            addLines(entries);
         } else if (typeof headers == "object") {
             Object.keys(headers).forEach((key) => {
                 const value = headers[key];
@@ -816,11 +857,22 @@ export class LibCurl {
      */
     public setJA3Fingerprint(ja3: LibCurlJA3FingerPrintInfo = "auto"): void {
         this.checkSending();
+        let presetConfig: any;
+        if (typeof ja3 == "string") {
+            const presetKey = `${ja3}|${this.m_browserBrand}|${this.m_chromeVersion}`;
+            presetConfig = this.m_ja3PresetCache.get(presetKey);
+            if (!presetConfig) {
+                presetConfig = (LibCurlJA3FingerPrintImplMap as any)[ja3]?.(
+                    this.m_browserBrand,
+                    this.m_chromeVersion,
+                );
+                if (presetConfig) {
+                    this.m_ja3PresetCache.set(presetKey, presetConfig);
+                }
+            }
+        }
         const [ja3String, tlsVerifySigalgs, trustAnchors] =
-            LibCurlJA3FingerPrintImplMap[ja3]?.(
-                this.m_browserBrand,
-                this.m_chromeVersion,
-            ) || [ja3, [], undefined];
+            presetConfig || [ja3, [], undefined];
         const ja3Arr = ja3String.split(",");
         if (ja3Arr.length != 5) {
             throw new LibCurlError("ja3 fingerprint error");
@@ -946,12 +998,19 @@ export class LibCurl {
         http3Fingerprint: LibCurlHttp3FingerPrintInfo = "auto",
     ): void {
         this.checkSending();
-        const presetConfig =
-            typeof http3Fingerprint == "string"
-                ? LibCurlHttp3FingerPrintImplMap[
-                      http3Fingerprint as LibCurlHttp3FingerPrintImpl
-                  ]?.(this.m_browserBrand, this.m_chromeVersion)
-                : undefined;
+        let presetConfig: any;
+        if (typeof http3Fingerprint == "string") {
+            const presetKey = `${http3Fingerprint}|${this.m_browserBrand}|${this.m_chromeVersion}`;
+            presetConfig = this.m_http3PresetCache.get(presetKey);
+            if (!presetConfig) {
+                presetConfig = (LibCurlHttp3FingerPrintImplMap as any)[
+                    http3Fingerprint
+                ]?.(this.m_browserBrand, this.m_chromeVersion);
+                if (presetConfig) {
+                    this.m_http3PresetCache.set(presetKey, presetConfig);
+                }
+            }
+        }
         const config = presetConfig || http3Fingerprint;
         if (typeof config == "string") {
             throw new LibCurlError("http3 fingerprint no support");
@@ -1040,20 +1099,19 @@ export class LibCurl {
                 (key) => !this.m_nextRequestHeadersOrderMap.has(key),
             );
             for (const key of [...sortedKeys, ...unsortedKeys]) {
-                this.m_libCurl_impl_.setRequestHeader(
-                    key,
-                    this.m_requestHeaders_.get(key),
-                );
+                this.emitRequestHeader(key, this.m_requestHeaders_.get(key));
             }
             this.m_requestHeaders_.clear();
+            this.m_extraCookieHeaders = [];
             this.m_nextRequestHeadersOrderMap = new CaseInsensitiveMap();
             return;
         }
         if (!this.m_autoSortRequestHeaders) {
             for (const [key, value] of this.m_requestHeaders_.entries()) {
-                this.m_libCurl_impl_.setRequestHeader(key, value);
+                this.emitRequestHeader(key, value);
             }
             this.m_requestHeaders_.clear();
+            this.m_extraCookieHeaders = [];
             return;
         }
         if (!this.m_requestHeaders_.has("Accept")) {
@@ -1142,9 +1200,10 @@ export class LibCurl {
             ...processedHeaders,
             ...processedFixedSuffixArr,
         ]) {
-            this.m_libCurl_impl_.setRequestHeader(key, value);
+            this.emitRequestHeader(key, value);
         }
         this.m_requestHeaders_.clear();
+        this.m_extraCookieHeaders = [];
     }
 
     /**
